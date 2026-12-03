@@ -46,11 +46,11 @@ Si es una instalación nueva, la ruta `/setup` permite crear la primera cuenta a
 
 El proyecto usa un contenedor con FrankenPHP para servir Laravel; no debe desplegarse como un sitio Vite estático. El `Dockerfile`, `Caddyfile` y `vercel.json` del repositorio configuran el contenedor y construyen los recursos de Vite.
 
-1. Importa el repositorio privado `JeisonAmellSanez/yunys-spa` en Vercel y usa la raíz `./`. Si el proyecto ya fue detectado como Vite, cambia el Framework Preset a **Container** en la configuración de Build and Deployment. Deja vacío el directorio de salida estático.
-2. Crea una base MySQL accesible desde internet y configura en Vercel `APP_KEY`, `APP_URL`, `APP_ENV=production`, `APP_DEBUG=false`, `APP_TIMEZONE=America/Bogota`, `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` y `DB_PASSWORD`. No copies el `.env` local ni uses `127.0.0.1` como host de la base de datos.
-3. Haz una copia de seguridad antes de migrar datos existentes. Después de configurar la conexión, ejecuta `php artisan migrate --force` contra la base alojada. La migración de adopción conserva las tablas existentes; no importes de nuevo `schema.sql`.
+1. Importa el repositorio privado `JeisonAmellSanez/yunys-spa` en Vercel desde la rama `main` y usa la raíz `./`. Si el proyecto ya fue detectado como Vite, cambia el Framework Preset a **Container** en la configuración de Build and Deployment. Deja vacío el directorio de salida estático.
+2. Crea un proyecto Supabase y, en **Connect**, copia las credenciales de la conexión del pooler de sesión. Configura en Vercel `APP_KEY`, `APP_URL`, `APP_ENV=production`, `APP_DEBUG=false`, `APP_TIMEZONE=America/Bogota`, `DB_CONNECTION=pgsql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE=postgres`, `DB_USERNAME`, `DB_PASSWORD` y `DB_SSLMODE=require`. No copies el `.env` local ni compartas la contraseña de Supabase.
+3. La aplicación necesita el esquema Laravel en Supabase antes de usarse. Ejecuta las migraciones (`php artisan migrate --force`) apuntando a la base Supabase. Si necesitas conservar datos de MySQL/XAMPP, primero hay que migrarlos; no se transfieren automáticamente ni se debe importar `schema.sql` directamente.
 
-Las sesiones y la caché usan tablas MySQL porque el almacenamiento local del contenedor no es persistente ni compartido entre instancias. Configura esos valores como `SESSION_DRIVER=database` y `CACHE_STORE=database`; la migración de runtime crea las tablas que requieren.
+El contenedor incluye `pdo_mysql` para XAMPP y `pdo_pgsql` para Supabase. Las sesiones y la caché usan tablas PostgreSQL porque el almacenamiento local del contenedor no es persistente ni compartido entre instancias. Configura `SESSION_DRIVER=database` y `CACHE_STORE=database`; las migraciones crean las tablas que requieren. Supabase es PostgreSQL, no MySQL: sus credenciales y el puerto vienen del panel **Connect**.
 
 ## Funcionalidades
 
