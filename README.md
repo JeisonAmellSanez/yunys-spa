@@ -1,0 +1,63 @@
+# YUNYS SPA
+
+Aplicación para gestionar servicios, reservas, agenda y registros de trabajo de YUNYS SPA. La aplicación está organizada con Laravel MVC: controladores en `app/Http/Controllers`, modelos en `app/Models` y vistas Blade en `resources/views`.
+
+## Requisitos
+
+- XAMPP con PHP 8.2 o superior y MySQL/MariaDB.
+- Composer.
+- Apache con `mod_rewrite` habilitado.
+
+## Iniciar en XAMPP
+
+1. Inicia Apache y MySQL desde el panel de XAMPP.
+2. Usa la base de datos `yunys_spa` existente o crea una nueva con ese nombre.
+3. Si no existe `.env`, créalo a partir de la plantilla:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+4. Configura `.env` con el host, puerto, base de datos y usuario MySQL de tu instalación. En una instalación nueva genera la clave una sola vez; no la regeneres sobre una instalación existente:
+
+   ```powershell
+   C:\xampp\php\php.exe artisan key:generate
+   ```
+
+   No compartas `.env`: contiene la clave de la aplicación y la configuración local de la base de datos.
+5. Si la carpeta `vendor` no está disponible, instala las dependencias desde la raíz:
+
+   ```powershell
+   composer install
+   ```
+
+6. Haz una copia de seguridad de la base de datos antes de aplicar cambios. La migración de Laravel adopta las tablas existentes, agrega lo que falte y el seeder incorpora únicamente servicios que todavía no estén registrados:
+
+   ```powershell
+   C:\xampp\php\php.exe artisan migrate --seed
+   ```
+
+   No vuelvas a importar `schema.sql` sobre una base de datos con información; el esquema histórico está conservado en `legacy/`.
+7. Abre `http://localhost/yunys-spa/`. La raíz redirige al punto de entrada de Laravel en `public/`.
+
+Si es una instalación nueva, la ruta `/setup` permite crear la primera cuenta administradora. En una base existente se conservan las cuentas y contraseñas actuales.
+
+## Funcionalidades
+
+- Acceso por roles de administrador y trabajador.
+- Catálogo de servicios y asignación de especialidades.
+- Reservas públicas en intervalos de 30 minutos, con horarios regulares y solicitudes especiales.
+- Agenda y calendario filtrados por trabajador; el administrador puede consultar el conjunto.
+- Registro de trabajos realizados, reportes por periodo e impresión.
+- Revisión de solicitudes de cita y administración de usuarios/servicios.
+- Registro de auditoría conservado al archivar actividades.
+
+## Pruebas
+
+Ejecuta la suite con SQLite en memoria; no utiliza ni modifica la base de datos configurada para XAMPP:
+
+```powershell
+C:\xampp\php\php.exe artisan test
+```
+
+La aplicación anterior y sus archivos SQL permanecen en `legacy/` como respaldo local y no se incluyen en el repositorio de publicación.

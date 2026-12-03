@@ -1,0 +1,8 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /yunys-spa/
+    RewriteRule ^public(/|$) - [L]
+    RewriteRule ^(.*)$ /yunys-spa/public/$1 [R=302,L]
+</IfModule>
+
+Options -Indexes
