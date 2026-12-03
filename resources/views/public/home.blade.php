@@ -1,6 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Inicio')
+@section('title', 'YUNYS SPA | Servicios de estética y belleza')
+@section('meta_description', 'Conoce los servicios y precios de YUNYS SPA. Elige un servicio, selecciona profesional y solicita tu cita en línea.')
+@section('meta_robots', 'index,follow')
 
 @section('content')
 <section class="hero">

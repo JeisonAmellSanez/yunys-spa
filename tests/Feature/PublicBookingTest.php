@@ -65,6 +65,15 @@ class PublicBookingTest extends TestCase
         $this->assertSame(2, Appointment::query()->count());
     }
 
+    public function test_public_booking_requests_are_rate_limited(): void
+    {
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $this->post(route('bookings.store'), [])->assertStatus(302);
+        }
+
+        $this->post(route('bookings.store'), [])->assertTooManyRequests();
+    }
+
     private function createWorkerAndService(): array
     {
         $worker = User::factory()->create(['role' => 'worker']);

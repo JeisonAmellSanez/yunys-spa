@@ -1,10 +1,20 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-CO">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'YUNYS SPA') · Centro de Estética</title>
+    <title>@yield('title', 'YUNYS SPA | Centro de Estética')</title>
+    <meta name="description" content="@yield('meta_description', 'Conoce los servicios de belleza y bienestar de YUNYS SPA y solicita tu cita en línea.')">
+    <meta name="robots" content="@yield('meta_robots', 'noindex,nofollow')">
+    <link rel="canonical" href="@yield('canonical_url', route('home'))">
+    <meta property="og:locale" content="es_CO">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="YUNYS SPA">
+    <meta property="og:title" content="@yield('title', 'YUNYS SPA | Centro de Estética')">
+    <meta property="og:description" content="@yield('meta_description', 'Conoce los servicios de belleza y bienestar de YUNYS SPA y solicita tu cita en línea.')">
+    <meta property="og:url" content="@yield('canonical_url', route('home'))">
+    <meta name="twitter:card" content="summary">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <script src="{{ asset('js/app.js') }}" defer></script>
 </head>

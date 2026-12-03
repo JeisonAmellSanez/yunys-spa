@@ -42,15 +42,18 @@ Aplicación para gestionar servicios, reservas, agenda y registros de trabajo de
 
 Si es una instalación nueva, la ruta `/setup` permite crear la primera cuenta administradora. En una base existente se conservan las cuentas y contraseñas actuales.
 
-## Desplegar en Vercel
+## Publicar en hosting cPanel
 
-El proyecto usa un contenedor con FrankenPHP para servir Laravel; no debe desplegarse como un sitio Vite estático. El `Dockerfile`, `Caddyfile` y `vercel.json` del repositorio configuran el contenedor y construyen los recursos de Vite.
+El proyecto requiere PHP 8.2 o superior, MySQL/MariaDB y Composer. En cPanel selecciona PHP 8.2+ y habilita `pdo_mysql`, `mbstring`, `fileinfo`, `openssl`, `tokenizer`, `xml`, `ctype` y `curl`.
 
-1. Importa el repositorio privado `JeisonAmellSanez/yunys-spa` en Vercel desde la rama `main` y usa la raíz `./`. Si el proyecto ya fue detectado como Vite, cambia el Framework Preset a **Container** en la configuración de Build and Deployment. Deja vacío el directorio de salida estático.
-2. Crea un proyecto Supabase y, en **Connect**, copia las credenciales de la conexión del pooler de sesión. Configura en Vercel `APP_KEY`, `APP_URL`, `APP_ENV=production`, `APP_DEBUG=false`, `APP_TIMEZONE=America/Bogota`, `DB_CONNECTION=pgsql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE=postgres`, `DB_USERNAME`, `DB_PASSWORD` y `DB_SSLMODE=require`. No copies el `.env` local ni compartas la contraseña de Supabase.
-3. La aplicación necesita el esquema Laravel en Supabase antes de usarse. Ejecuta las migraciones (`php artisan migrate --force`) apuntando a la base Supabase. Si necesitas conservar datos de MySQL/XAMPP, primero hay que migrarlos; no se transfieren automáticamente ni se debe importar `schema.sql` directamente.
+1. Crea una base MySQL y un usuario desde **Bases de datos MySQL** en cPanel; asígnale todos los permisos sobre esa base.
+2. Mantén el código de Laravel fuera de `public_html` cuando sea posible y configura el directorio público del dominio a la carpeta `public` del proyecto. Si el hosting no permite cambiar el directorio público, consulta con soporte antes de subirlo: no expongas `app`, `vendor`, `storage`, `bootstrap` ni `.env` en una carpeta web pública.
+3. Configura el `.env` del servidor con `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` con el dominio HTTPS, `APP_TIMEZONE=America/Bogota` y los datos MySQL del hosting. No subas el `.env` local ni publiques credenciales.
+4. Desde Terminal/SSH, instala dependencias con `composer install --no-dev --optimize-autoloader`. Genera `APP_KEY` una sola vez con `php artisan key:generate`.
+5. Sobre la base nueva, ejecuta `php artisan migrate --seed --force` para crear las tablas y cargar los servicios. Luego abre `/setup` para crear la primera cuenta administradora.
+6. Asegúrate de que `storage` y `bootstrap/cache` tengan permisos de escritura para PHP, activa SSL y comprueba la página antes de compartir el dominio.
 
-El contenedor incluye `pdo_mysql` para XAMPP y `pdo_pgsql` para Supabase. Las sesiones y la caché usan tablas PostgreSQL porque el almacenamiento local del contenedor no es persistente ni compartido entre instancias. Configura `SESSION_DRIVER=database` y `CACHE_STORE=database`; las migraciones crean las tablas que requieren. Supabase es PostgreSQL, no MySQL: sus credenciales y el puerto vienen del panel **Connect**.
+Si tu plan no ofrece Terminal/SSH o Composer, confirma con el hosting el procedimiento compatible para Laravel antes de subir los archivos. No importes `legacy/schema.sql` en la base nueva: Laravel crea el esquema con sus migraciones.
 
 ## Funcionalidades
 
