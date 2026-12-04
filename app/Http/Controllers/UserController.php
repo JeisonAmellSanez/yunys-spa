@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
@@ -97,5 +98,44 @@ class UserController extends Controller
         });
 
         return redirect()->route('dashboard')->with('status', 'Áreas de atención actualizadas.');
+    }
+
+    public function toggleStatus(
+        Request $request,
+        User $user,
+        AuditLogger $auditLogger,
+    ): RedirectResponse {
+        $activated = DB::transaction(function () use ($request, $user, $auditLogger): bool {
+            $user = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $activated = ! $user->active;
+
+            if (! $activated && $user->id === $request->user()->id) {
+                throw ValidationException::withMessages([
+                    'user' => 'No puedes desactivar tu propia cuenta.',
+                ]);
+            }
+
+            if (! $activated && $user->role === 'admin' &&
+                User::query()->where('role', 'admin')->where('active', true)->count() <= 1) {
+                throw ValidationException::withMessages([
+                    'user' => 'No puedes desactivar al último administrador activo.',
+                ]);
+            }
+
+            $user->update(['active' => $activated]);
+            $auditLogger->record(
+                $request->user()->id,
+                $activated ? 'user_activated' : 'user_deactivated',
+                'user',
+                $user->id
+            );
+
+            return $activated;
+        });
+
+        return redirect()->route('dashboard')->with(
+            'status',
+            $activated ? 'Usuario activado.' : 'Usuario desactivado; su historial se conservó.'
+        );
     }
 }

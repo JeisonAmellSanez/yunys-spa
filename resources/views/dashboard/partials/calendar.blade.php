@@ -14,7 +14,7 @@
                 <span class="day-number">{{ $day }}</span>
                 @foreach($eventsByDay->get($day, collect()) as $event)
                     <div class="calendar-event event-{{ $event['event_type'] }}">
-                        <strong>{{ $event['event_at']->format('H:i') }} {{ $event['event_type'] === 'work' ? '· Realizado' : (['scheduled' => '· Confirmada', 'pending' => '· Pendiente', 'cancelled' => '· Cancelada', 'rejected' => '· Rechazada'][$event['event_type']] ?? '') }}</strong>
+                        <strong>{{ $event['event_at']->format('H:i') }} {{ $event['event_type'] === 'work' ? '· Realizado' : (['scheduled' => '· Confirmada', 'pending' => '· Pendiente', 'completed' => '· Realizada', 'cancelled' => '· Cancelada', 'rejected' => '· Rechazada'][$event['event_type']] ?? '') }}</strong>
                         <span>{{ $event['title'] }}</span>
                         @if($event['client_name'])<small>{{ $event['client_name'] }}</small>@endif
                         @if($isAdmin)<small>{{ $event['worker_name'] }}</small>@endif
@@ -23,5 +23,5 @@
             </div>
         @endforeach
     </div>
-    <div class="calendar-legend"><span><i class="legend-work"></i> Actividad realizada</span><span><i class="legend-appointment"></i> Cita confirmada</span><span><i class="legend-pending"></i> Solicitud pendiente</span><span><i class="legend-cancelled"></i> Cancelada o rechazada</span></div>
+    <div class="calendar-legend"><span><i class="legend-work"></i> Actividad realizada</span><span><i class="legend-appointment"></i> Cita confirmada</span><span><i class="legend-completed"></i> Cita realizada</span><span><i class="legend-pending"></i> Solicitud pendiente</span><span><i class="legend-cancelled"></i> Cancelada o rechazada</span></div>
 </section>

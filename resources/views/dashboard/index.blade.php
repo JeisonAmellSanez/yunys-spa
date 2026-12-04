@@ -5,8 +5,6 @@
 @section('content')
 @php
     $isAdmin = $user->isAdmin();
-    $pendingCount = $appointments->where('status', 'pending')->count();
-    $scheduledCount = $appointments->where('status', 'scheduled')->count();
 @endphp
 <section class="dashboard-intro">
     <div>
@@ -42,11 +40,24 @@
     <form method="post" action="{{ route('work-logs.store') }}" class="panel-form">
         @csrf
         @if($isAdmin)
-            <label>Trabajador<select name="user_id" required><option value="">Seleccionar</option>@foreach($workers as $worker)<option value="{{ $worker->id }}">{{ $worker->name }}</option>@endforeach</select></label>
+            <label>Realizado por
+                <select name="user_id" required>
+                    <option value="">Seleccionar</option>
+                    <option value="{{ $user->id }}">{{ $user->name }} · Administración</option>
+                    @foreach($activeWorkers as $worker)<option value="{{ $worker->id }}">{{ $worker->name }}</option>@endforeach
+                </select>
+            </label>
         @endif
         <label>Servicio<select name="service_id" required><option value="">Seleccionar servicio</option>@foreach($activeServices as $service)<option value="{{ $service->id }}">{{ $service->category }} · {{ $service->name }} — {{ \App\Support\Money::format($service->price) }}</option>@endforeach</select></label>
+        <div class="booking-time-grid">
+            <label>Fecha<input type="date" name="happened_date" value="{{ old('happened_date', $workLogDefaultDate) }}" required></label>
+            <label>Hora<select name="happened_time" required>
+                @foreach($workLogTimeSlots as $time)
+                    <option value="{{ $time }}" @selected(old('happened_time', $workLogDefaultTime) === $time)>{{ $timeLabels[$time] }}</option>
+                @endforeach
+            </select></label>
+        </div>
         <div class="form-row">
-            <label>Fecha y hora<input type="datetime-local" name="happened_at" value="{{ old('happened_at', now(config('app.timezone'))->format('Y-m-d\\TH:i')) }}" required></label>
             <label>Monto cobrado (COP)<input type="number" min="0" step="1000" name="amount" value="{{ old('amount') }}" placeholder="0" required></label>
         </div>
         <label>Notas <small>(opcional)</small><input name="notes" maxlength="500" value="{{ old('notes') }}" placeholder="Detalle adicional"></label>
@@ -54,26 +65,43 @@
     </form>
 </section>
 
-<section id="agenda" class="section two-column-section agenda-section">
-    <div class="section-title">
-        <p class="eyebrow">AGENDA DE CITAS</p><h2>Reservar un horario</h2>
-        <p>El mismo trabajador puede atender servicios distintos a la misma hora, pero no repetir el mismo servicio en horarios cruzados.</p>
-    </div>
-    <form method="post" action="{{ route('appointments.store') }}" class="panel-form" data-worker-filter-form>
-        @csrf
-        @if($isAdmin)
-            <label>Trabajador<select name="user_id" required data-worker-specialties-select><option value="">Seleccionar</option>@foreach($workers as $worker)<option value="{{ $worker->id }}" data-specialties="{{ $worker->specialties->pluck('category')->values()->toJson() }}">{{ $worker->name }}</option>@endforeach</select></label>
-        @endif
-        <label>Nombre del cliente<input name="client_name" maxlength="120" value="{{ old('client_name') }}" required></label>
-        <label>Servicio<select name="service_id" required data-service-category-select><option value="">Seleccionar servicio</option>@foreach($activeServices as $service)<option value="{{ $service->id }}" data-category="{{ $service->category }}">{{ $service->category }} · {{ $service->name }}</option>@endforeach</select></label>
-        <div class="form-row">
-            <label>Inicio<input type="datetime-local" name="starts_at" value="{{ old('starts_at') }}" required></label>
-            <label>Fin<input type="datetime-local" name="ends_at" value="{{ old('ends_at') }}" required></label>
-        </div>
-        <label>Monto estimado (COP)<input type="number" min="0" step="1000" name="amount" value="{{ old('amount', 0) }}"></label>
-        <button class="button button-primary" type="submit">Agendar cita</button>
-    </form>
-</section>
+@if($isAdmin)
+    <section id="agenda" class="manual-appointment-section">
+        <details class="manual-appointment">
+            <summary class="button button-outline">Registrar cita manual</summary>
+            <p class="manual-appointment-note">Usa esta opción para citas recibidas por teléfono o WhatsApp.</p>
+            <form method="post" action="{{ route('appointments.store') }}" class="panel-form manual-appointment-form" data-worker-filter-form data-appointment-time-form>
+                @csrf
+                <label>Trabajador<select name="user_id" required data-worker-specialties-select><option value="">Seleccionar</option>@foreach($activeWorkers as $worker)<option value="{{ $worker->id }}" data-specialties="{{ $worker->specialties->pluck('category')->values()->toJson() }}">{{ $worker->name }}</option>@endforeach</select></label>
+                <label>Nombre del cliente<input name="client_name" maxlength="120" value="{{ old('client_name') }}" required></label>
+                <label>Servicio<select name="service_id" required data-service-category-select><option value="">Seleccionar servicio</option>@foreach($activeServices as $service)<option value="{{ $service->id }}" data-category="{{ $service->category }}">{{ $service->category }} · {{ $service->name }}</option>@endforeach</select></label>
+                <label>Fecha
+                    <input type="date" name="appointment_date" data-appointment-date data-minimum-time="{{ $appointmentSchedule['start'] }}" min="{{ $appointmentSchedule['date'] }}" value="{{ old('appointment_date', $appointmentSchedule['date']) }}" required>
+                </label>
+                <div class="booking-time-grid">
+                    <label>Inicio
+                        <select name="start_time" data-appointment-start required>
+                            <option value="">Selecciona</option>
+                            @foreach($appointmentStartTimes as $time)
+                                <option value="{{ $time }}" @selected(old('start_time', $appointmentSchedule['start']) === $time)>{{ $timeLabels[$time] }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <label>Fin
+                        <select name="end_time" data-appointment-end required>
+                            <option value="">Selecciona</option>
+                            @foreach($appointmentEndTimes as $time)
+                                <option value="{{ $time }}" @selected(old('end_time', $appointmentSchedule['end']) === $time)>{{ $timeLabels[$time] }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                </div>
+                <label>Monto estimado (COP)<input type="number" min="0" step="1000" name="amount" value="{{ old('amount', 0) }}"></label>
+                <button class="button button-primary" type="submit">Agendar cita</button>
+            </form>
+        </details>
+    </section>
+@endif
 
 @include('dashboard.partials.appointments')
 @include('dashboard.partials.calendar')

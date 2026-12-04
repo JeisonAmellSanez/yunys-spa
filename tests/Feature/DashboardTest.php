@@ -73,4 +73,61 @@ class DashboardTest extends TestCase
             ->assertSee('Actividad propia')
             ->assertDontSee('Actividad privada de otra persona');
     }
+
+    public function test_dashboard_paginates_activity_and_appointments_independently(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $worker = User::factory()->create(['name' => 'Trabajadora de prueba']);
+        $service = Service::query()->create([
+            'category' => 'Uñas',
+            'name' => 'Servicio de prueba',
+            'price' => 70000,
+            'active' => true,
+        ]);
+        $today = now(config('app.timezone'));
+
+        for ($index = 0; $index < 11; $index++) {
+            WorkLog::query()->create([
+                'user_id' => $worker->id,
+                'service_id' => $service->id,
+                'service_name' => $service->name,
+                'happened_at' => $today->copy()->subMinutes($index),
+                'amount' => 70000,
+                'notes' => 'Actividad paginada '.str_pad((string) $index, 2, '0', STR_PAD_LEFT),
+            ]);
+            Appointment::query()->create([
+                'user_id' => $worker->id,
+                'service_id' => $service->id,
+                'service_name' => $service->name,
+                'client_name' => 'Cliente paginado '.str_pad((string) $index, 2, '0', STR_PAD_LEFT),
+                'client_phone' => '3001234567',
+                'starts_at' => $today->copy()->addDays(50)->addHours($index),
+                'ends_at' => $today->copy()->addDays(50)->addHours($index + 1),
+                'amount' => 70000,
+                'extra_charge' => 0,
+                'status' => 'scheduled',
+            ]);
+        }
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Actividad paginada 00')
+            ->assertDontSee('Actividad paginada 10')
+            ->assertSee('Cliente paginado 00')
+            ->assertDontSee('Cliente paginado 10')
+            ->assertSee('records_page=2', false)
+            ->assertSee('appointments_page=2', false)
+            ->assertSee('<strong>11</strong>', false);
+
+        $this->get(route('dashboard', ['records_page' => 2]))
+            ->assertOk()
+            ->assertSee('Actividad paginada 10')
+            ->assertDontSee('Cliente paginado 10');
+
+        $this->get(route('dashboard', ['appointments_page' => 2]))
+            ->assertOk()
+            ->assertSee('Cliente paginado 10')
+            ->assertDontSee('Actividad paginada 10');
+    }
 }

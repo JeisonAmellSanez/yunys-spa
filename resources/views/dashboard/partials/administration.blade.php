@@ -43,7 +43,7 @@
         <div class="table-wrap">
             <div class="table-heading"><h3>Usuarios y áreas de atención</h3></div>
             <table>
-                <thead><tr><th>Nombre</th><th>Correo</th><th>Rol / área principal</th><th>Estado</th><th>Áreas</th></tr></thead>
+                <thead><tr><th>Nombre</th><th>Correo</th><th>Rol / área principal</th><th>Estado</th><th>Áreas</th><th>Acciones</th></tr></thead>
                 <tbody>
                 @foreach($users as $account)
                     @php
@@ -77,6 +77,18 @@
                                         <button class="button button-primary" type="submit">Guardar áreas</button>
                                     </form>
                                 </details>
+                            @else
+                                —
+                            @endif
+                        </td>
+                        <td>
+                            @if($account->id !== $user->id)
+                                <form method="post" action="{{ route('admin.users.toggle', $account) }}">
+                                    @csrf @method('PATCH')
+                                    <button class="text-button {{ $account->active ? 'text-danger' : '' }}" type="submit">
+                                        {{ $account->active ? 'Desactivar' : 'Reactivar' }}
+                                    </button>
+                                </form>
                             @else
                                 —
                             @endif

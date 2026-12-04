@@ -28,10 +28,11 @@
         <nav class="main-nav" aria-label="Navegación principal">
             <a href="{{ route('dashboard') }}#resumen">Resumen</a>
             <a href="{{ route('dashboard') }}#registro">Registrar</a>
-            <a href="{{ route('dashboard') }}#agenda">Agenda</a>
+            <a href="{{ route('dashboard') }}#agenda-list">Agenda</a>
             <a href="{{ route('dashboard') }}#calendario">Calendario</a>
             @if(auth()->user()->isAdmin())
                 <a href="{{ route('dashboard') }}#administracion">Administración</a>
+                <a href="{{ route('admin.payroll.index') }}">Nómina</a>
             @endif
         </nav>
         <div class="user-menu">

@@ -8,4 +8,9 @@ class Money
     {
         return '$'.number_format((float) $amount, 0, ',', '.');
     }
+
+    public static function formatPrecise(float|string|int|null $amount): string
+    {
+        return '$'.number_format((float) $amount, 2, ',', '.');
+    }
 }

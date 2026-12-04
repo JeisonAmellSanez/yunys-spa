@@ -17,29 +17,29 @@ class WorkLogController extends Controller
     {
         $data = $request->validate([
             'service_id' => ['required', 'integer', 'exists:services,id'],
-            'happened_at' => ['required', 'date_format:Y-m-d\\TH:i'],
+            'happened_date' => ['required', 'date_format:Y-m-d'],
+            'happened_time' => ['required', 'date_format:H:i'],
             'amount' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
             'notes' => ['nullable', 'string', 'max:500'],
-            'user_id' => ['sometimes', 'required', 'integer', 'exists:users,id'],
+            'user_id' => [$request->user()->isAdmin() ? 'required' : 'sometimes', 'integer', 'exists:users,id'],
         ]);
         $actor = $request->user();
         $workerId = $actor->isAdmin() ? (int) $data['user_id'] : $actor->id;
-        $worker = User::query()
-            ->where('role', 'worker')
-            ->where('active', true)
-            ->findOrFail($workerId);
+        $worker = $actor->isAdmin() && $workerId === $actor->id
+            ? $actor
+            : User::query()
+                ->where('role', 'worker')
+                ->where('active', true)
+                ->findOrFail($workerId);
         $service = Service::query()->where('active', true)->findOrFail($data['service_id']);
+        $happenedAt = $this->happenedAt($data);
 
-        $workLog = DB::transaction(function () use ($data, $worker, $service, $actor, $auditLogger): WorkLog {
+        $workLog = DB::transaction(function () use ($data, $worker, $service, $actor, $auditLogger, $happenedAt): WorkLog {
             $log = WorkLog::query()->create([
                 'user_id' => $worker->id,
                 'service_id' => $service->id,
                 'service_name' => $service->name,
-                'happened_at' => CarbonImmutable::createFromFormat(
-                    'Y-m-d\\TH:i',
-                    $data['happened_at'],
-                    config('app.timezone')
-                ),
+                'happened_at' => $happenedAt,
                 'amount' => $data['amount'],
                 'notes' => $data['notes'] ?? null,
             ]);
@@ -61,23 +61,21 @@ class WorkLogController extends Controller
         $data = $request->validate([
             'user_id' => ['required', 'integer', 'exists:users,id'],
             'service_id' => ['required', 'integer', 'exists:services,id'],
-            'happened_at' => ['required', 'date_format:Y-m-d\\TH:i'],
+            'happened_date' => ['required', 'date_format:Y-m-d'],
+            'happened_time' => ['required', 'date_format:H:i'],
             'amount' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
-        $worker = User::query()->where('role', 'worker')->findOrFail($data['user_id']);
+        $worker = User::query()->whereIn('role', ['admin', 'worker'])->findOrFail($data['user_id']);
         $service = Service::query()->findOrFail($data['service_id']);
+        $happenedAt = $this->happenedAt($data);
 
-        DB::transaction(function () use ($data, $worker, $service, $workLog, $request, $auditLogger): void {
+        DB::transaction(function () use ($data, $worker, $service, $workLog, $request, $auditLogger, $happenedAt): void {
             $workLog->update([
                 'user_id' => $worker->id,
                 'service_id' => $service->id,
                 'service_name' => $service->name,
-                'happened_at' => CarbonImmutable::createFromFormat(
-                    'Y-m-d\\TH:i',
-                    $data['happened_at'],
-                    config('app.timezone')
-                ),
+                'happened_at' => $happenedAt,
                 'amount' => $data['amount'],
                 'notes' => $data['notes'] ?? null,
             ]);
@@ -97,5 +95,16 @@ class WorkLogController extends Controller
         });
 
         return redirect()->route('dashboard')->with('status', 'Actividad archivada; su registro de auditoría se conservó.');
+    }
+
+    /**
+     * @param  array{happened_date: string, happened_time: string}  $data
+     */
+    private function happenedAt(array $data): CarbonImmutable
+    {
+        return CarbonImmutable::parse(
+            $data['happened_date'].' '.$data['happened_time'],
+            config('app.timezone')
+        );
     }
 }

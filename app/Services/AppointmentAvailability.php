@@ -9,14 +9,12 @@ class AppointmentAvailability
 {
     public function hasConflict(
         int $workerId,
-        int $serviceId,
         string $startsAt,
         string $endsAt,
         ?int $excludeId = null,
     ): bool {
         return Appointment::query()
             ->where('user_id', $workerId)
-            ->where('service_id', $serviceId)
             ->whereIn('status', ['pending', 'scheduled'])
             ->where('starts_at', '<', $endsAt)
             ->where('ends_at', '>', $startsAt)

@@ -26,15 +26,17 @@ class BookingController extends Controller
             'service_id' => ['required', 'integer'],
             'user_id' => ['required', 'integer'],
             'client_name' => ['required', 'string', 'max:120'],
-            'client_phone' => ['required', 'string', 'max:30', 'regex:/^[0-9+\\s().-]+$/'],
+            'client_phone' => ['required', 'string', 'max:30', 'regex:/^[0-9+().\s\p{Z}‐‑‒–—-]+$/u'],
             'appointment_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'start_time' => ['required', 'date_format:H:i'],
             'end_time' => ['required', 'date_format:H:i'],
             'special_hours' => ['nullable', 'boolean'],
             'extra_charge' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+        ], [
+            'client_phone.regex' => 'El teléfono solo puede incluir números, espacios, +, guiones, paréntesis o puntos.',
         ]);
 
-        $phoneDigits = preg_replace('/\\D/', '', $data['client_phone']);
+        $phoneDigits = preg_replace('/[^0-9]/', '', $data['client_phone']);
         if (strlen($phoneDigits) < 7 || strlen($phoneDigits) > 15) {
             return back()->withErrors([
                 'client_phone' => 'Ingresa un teléfono válido con entre 7 y 15 dígitos.',
@@ -123,12 +125,11 @@ class BookingController extends Controller
 
             if ($appointmentAvailability->hasConflict(
                 $lockedWorker->id,
-                $service->id,
                 $startsAt->format('Y-m-d H:i:s'),
                 $endsAt->format('Y-m-d H:i:s')
             )) {
                 throw ValidationException::withMessages([
-                    'start_time' => 'Ese profesional ya tiene una solicitud o cita de este servicio en ese horario.',
+                    'start_time' => 'Ese profesional ya tiene una solicitud o cita en ese horario.',
                 ]);
             }
 
@@ -155,7 +156,7 @@ class BookingController extends Controller
             return $appointment;
         });
 
-        return redirect()->route('home')->with('booking_confirmation', [
+        return redirect()->route('home')->withFragment('reservar')->with('booking_confirmation', [
             'service_name' => $service->name,
             'worker_name' => $worker->name,
             'starts_at' => $startsAt->toIso8601String(),

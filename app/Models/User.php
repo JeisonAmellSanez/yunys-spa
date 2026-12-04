@@ -61,6 +61,11 @@ class User extends Authenticatable
         return $this->hasMany(Appointment::class);
     }
 
+    public function payrollPayments(): HasMany
+    {
+        return $this->hasMany(PayrollPayment::class);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';

@@ -6,15 +6,30 @@ use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\User;
 use App\Models\WorkLog;
+use App\Services\BookingAvailability;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request, BookingAvailability $bookingAvailability): View
     {
         $user = $request->user();
+        $workLogDefault = CarbonImmutable::now(config('app.timezone'));
+        $workLogDefaultDate = $workLogDefault->format('Y-m-d');
+        $workLogDefaultTime = $workLogDefault->format('H:i');
+        $appointmentSchedule = $bookingAvailability->defaultSlot();
+        $appointmentStartTimes = $bookingAvailability->startTimes(true);
+        $appointmentEndTimes = $bookingAvailability->endTimes(true);
+        $workLogTimeSlots = array_values(array_unique(array_merge(
+            $appointmentStartTimes,
+            $appointmentEndTimes,
+            [$workLogDefaultTime]
+        )));
+        sort($workLogTimeSlots);
+        $timeLabels = collect($workLogTimeSlots)
+            ->mapWithKeys(fn (string $time): array => [$time => $bookingAvailability->label($time)]);
         $period = in_array($request->query('period'), ['day', 'week', 'month'], true)
             ? $request->query('period')
             : 'month';
@@ -39,8 +54,9 @@ class DashboardController extends Controller
         $workRows = $workQuery
             ->with(['user', 'service'])
             ->orderByDesc('happened_at')
-            ->limit(100)
-            ->get();
+            ->paginate(10, ['*'], 'records_page')
+            ->withQueryString()
+            ->fragment('records');
 
         $monthValue = $request->query('month');
         if (! is_string($monthValue)) {
@@ -92,7 +108,7 @@ class DashboardController extends Controller
 
         $appointmentsQuery = Appointment::query()
             ->with(['user', 'service'])
-            ->where('starts_at', '>=', $today)
+            ->where('starts_at', '>=', $today->subDays(30))
             ->where(function ($query) use ($today, $user): void {
                 $query->where('starts_at', '<', $today->addDays(60));
                 if ($user->isAdmin()) {
@@ -102,10 +118,20 @@ class DashboardController extends Controller
         if (! $user->isAdmin()) {
             $appointmentsQuery->where('user_id', $user->id);
         }
-        $appointments = $appointmentsQuery->orderBy('starts_at')->limit(100)->get();
+        $pendingCount = (clone $appointmentsQuery)->where('status', 'pending')->count();
+        $scheduledCount = (clone $appointmentsQuery)
+            ->where('status', 'scheduled')
+            ->where('starts_at', '>', now(config('app.timezone')))
+            ->count();
+        $appointments = $appointmentsQuery
+            ->orderBy('starts_at')
+            ->paginate(10, ['*'], 'appointments_page')
+            ->withQueryString()
+            ->fragment('agenda-list');
 
         $users = collect();
         $workers = collect();
+        $activeWorkers = collect();
         $activeServices = Service::query()
             ->where('active', true)
             ->orderBy('category')
@@ -116,6 +142,7 @@ class DashboardController extends Controller
         if ($user->isAdmin()) {
             $users = User::query()->with('specialties')->orderBy('role')->orderBy('name')->get();
             $workers = User::query()->where('role', 'worker')->with('specialties')->orderBy('name')->get();
+            $activeWorkers = $workers->where('active', true)->values();
             $services = Service::query()->orderBy('category')->orderBy('name')->get();
             $serviceCategories = Service::query()
                 ->where('active', true)
@@ -134,6 +161,8 @@ class DashboardController extends Controller
             'rangeEnd',
             'summary',
             'workRows',
+            'pendingCount',
+            'scheduledCount',
             'monthStart',
             'monthEnd',
             'monthValue',
@@ -142,6 +171,14 @@ class DashboardController extends Controller
             'appointments',
             'users',
             'workers',
+            'activeWorkers',
+            'appointmentSchedule',
+            'appointmentStartTimes',
+            'appointmentEndTimes',
+            'workLogTimeSlots',
+            'workLogDefaultDate',
+            'workLogDefaultTime',
+            'timeLabels',
             'services',
             'activeServices',
             'serviceCategories',

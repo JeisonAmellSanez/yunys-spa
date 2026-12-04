@@ -64,6 +64,67 @@ document.querySelectorAll('[data-user-creation-form]').forEach(function (form) {
     toggleSpecialties();
 });
 
+document.querySelectorAll('[data-appointment-time-form]').forEach(function (form) {
+    var dateInput = form.querySelector('[data-appointment-date]');
+    var start = form.querySelector('[data-appointment-start]');
+    var end = form.querySelector('[data-appointment-end]');
+    if (!dateInput || !start || !end) {
+        return;
+    }
+
+    function synchronizeAppointmentTimes() {
+        var firstAllowedStart = '';
+        Array.prototype.forEach.call(start.options, function (option) {
+            if (!option.value) {
+                option.disabled = false;
+                return;
+            }
+            option.disabled = dateInput.min !== '' &&
+                dateInput.value === dateInput.min &&
+                dateInput.dataset.minimumTime !== undefined &&
+                option.value < dateInput.dataset.minimumTime;
+            if (!option.disabled && !firstAllowedStart) {
+                firstAllowedStart = option.value;
+            }
+        });
+        if (!start.value || start.options[start.selectedIndex].disabled) {
+            start.value = firstAllowedStart;
+        }
+
+        var firstAllowedEnd = '';
+        var lastAllowedEnd = '';
+        Array.prototype.forEach.call(end.options, function (option) {
+            if (!option.value) {
+                option.disabled = false;
+                return;
+            }
+            option.disabled = !start.value || option.value <= start.value;
+            if (!option.disabled && !firstAllowedEnd) {
+                firstAllowedEnd = option.value;
+            }
+            if (!option.disabled) {
+                lastAllowedEnd = option.value;
+            }
+        });
+        if (start.value && (!end.value || end.value <= start.value || end.options[end.selectedIndex].disabled)) {
+            var startParts = start.value.split(':');
+            var suggestedMinutes = (Number(startParts[0]) * 60) + Number(startParts[1]) + 60;
+            var closingParts = lastAllowedEnd.split(':');
+            var closingMinutes = (Number(closingParts[0]) * 60) + Number(closingParts[1]);
+            suggestedMinutes = Math.min(suggestedMinutes, closingMinutes);
+            var pad = function (value) { return String(value).padStart(2, '0'); };
+            var suggestedEnd = pad(Math.floor(suggestedMinutes / 60)) + ':' + pad(suggestedMinutes % 60);
+            end.value = Array.prototype.some.call(end.options, function (option) {
+                return option.value === suggestedEnd && !option.disabled;
+            }) ? suggestedEnd : firstAllowedEnd;
+        }
+    }
+
+    dateInput.addEventListener('change', synchronizeAppointmentTimes);
+    start.addEventListener('change', synchronizeAppointmentTimes);
+    synchronizeAppointmentTimes();
+});
+
 document.querySelectorAll('[data-booking-date]').forEach(function (dateInput) {
     var form = dateInput.form;
     var start = form ? form.querySelector('[data-booking-start-time]') : null;
